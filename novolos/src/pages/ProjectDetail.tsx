@@ -128,7 +128,7 @@ export default function ProjectDetail() {
         {project.project_lead_id && ` · project lead ${nameOf(project.project_lead_id)}`}
         {!canEdit && ' · you can view this project but not change it'}
       </p>
-      {startPassed(project) && <div className="warn">The start date has passed but the project is still in the pipeline. Confirm or cancel it.</div>}
+      {startPassed(project) && <div className="warn">The start date has passed but the project is still in the pipeline. Confirm it, or delete it if it was lost.</div>}
       {error && <div className="error">{error}</div>}
       {msg && <div className="ok">{msg}</div>}
 
@@ -203,8 +203,13 @@ function Details({ project, canEdit, isAdmin, people, busy, run, teamSize, onDel
     }).eq('id', project.id), 'Project saved.')
     if (ok) setEditing(false)
   }
+  // a lost bid (pipeline) can go with its team; a confirmed project keeps its history
+  const blockDelete = project.stage === 'confirmed' && teamSize > 0
   const remove = async () => {
-    if (!window.confirm(`Delete “${project.name}”? Its required stack goes too. This can't be undone.`)) return
+    const what = teamSize > 0
+      ? `Its required stack and its ${teamSize} team ${teamSize === 1 ? 'entry' : 'entries'} go too.`
+      : 'Its required stack goes too.'
+    if (!window.confirm(`Delete “${project.name}”? ${what} This can't be undone.`)) return
     const { error } = await supabase.from('project').delete().eq('id', project.id)
     if (error) { setError(projectError(error.message)); return }
     onDeleted()
@@ -222,8 +227,8 @@ function Details({ project, canEdit, isAdmin, people, busy, run, teamSize, onDel
             <div className="row">
               <button className="small" onClick={() => { setF(initial()); setEditing(true) }}>Edit details</button>
               {isAdmin && (
-                <button className="ghost small" style={{ marginTop: 0 }} onClick={remove} disabled={teamSize > 0}
-                  title={teamSize > 0 ? 'This project has team history: set it to Cancelled instead' : 'Delete project'}>Delete</button>
+                <button className="ghost small" style={{ marginTop: 0 }} onClick={remove} disabled={blockDelete}
+                  title={blockDelete ? 'A confirmed project with team history can’t be deleted' : 'Delete project'}>Delete</button>
               )}
             </div>
           )}
@@ -240,7 +245,6 @@ function Details({ project, canEdit, isAdmin, people, busy, run, teamSize, onDel
           <select value={f.stage} onChange={(e) => setF({ ...f, stage: e.target.value as Stage })}>
             <option value="pipeline">Pipeline (not won yet)</option>
             <option value="confirmed">Confirmed</option>
-            <option value="cancelled">Cancelled</option>
           </select>
         </label>
         <label>Start{f.stage === 'confirmed' && ' (required)'}<input type="date" value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value })} /></label>

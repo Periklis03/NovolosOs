@@ -58,7 +58,6 @@ textarea { padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px;
 .st-upcoming { background: var(--primary-soft); color: var(--primary); }
 .st-pipeline { background: #f5eedd; color: #b4832b; }
 .st-delivered { background: var(--paper); color: var(--muted); }
-.st-cancelled { background: #f6e8e2; color: var(--risk); }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .seg { display: inline-flex; gap: 6px; margin-bottom: 12px; }
 .seg button { background: var(--panel); color: var(--muted); border: 1px solid var(--line); padding: 6px 12px; font-size: 12.5px; }

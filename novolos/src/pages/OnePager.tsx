@@ -2,13 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
+import { NAV, canSee } from '../auth/permissions'
 import './OnePager.css'
 import { parseDate } from '../lib/projects'
 
 // Employee one-pager (design doc Module G, figure 1).
 // Shows only what is already in the database: employee info, validated skills and projects.
 // Sections 3 and 4 come from confirmed projects the person is on or has finished (not pipeline,
-// not cancelled, not future). Section 2 (added value) stays empty for now.
+// not future). Section 2 (added value) stays empty for now.
 
 interface Person {
   id: string
@@ -40,7 +41,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export default function OnePager() {
   const { id = '' } = useParams()
-  const { employee: me } = useAuth()
+  const { employee: me, roles } = useAuth()
   const [person, setPerson] = useState<Person | null>(null)
   const [skills, setSkills] = useState<SkillRow[]>([])
   const [unvalidated, setUnvalidated] = useState(0)
@@ -260,7 +261,9 @@ export default function OnePager() {
       </div>
 
       <p className="muted op-foot">
-        {person.id === me?.id ? <Link to="/me">← Back to My Profile</Link> : <Link to="/people">← Back to People & Skills</Link>}
+        {person.id === me?.id && canSee(roles, NAV.find((n) => n.path === '/me')!)
+          ? <Link to="/me">← Back to My Profile</Link>
+          : <Link to="/people">← Back to People & Skills</Link>}
       </p>
     </div>
   )

@@ -1,8 +1,8 @@
 // Shared by Projects, My Profile, People, Ask and the one-pager, so every screen shows
 // project status, availability and fit the same way.
 
-export type Stage = 'pipeline' | 'confirmed' | 'cancelled'
-export type Status = 'pipeline' | 'upcoming' | 'active' | 'closing' | 'delivered' | 'cancelled'
+export type Stage = 'pipeline' | 'confirmed'
+export type Status = 'pipeline' | 'upcoming' | 'active' | 'closing' | 'delivered'
 export type Timing = 'current' | 'future' | 'past'
 
 export interface ProjectRow {
@@ -33,9 +33,9 @@ export interface AllocationRow {
 export interface Availability { employee_id: string; busy: boolean; tentative: boolean; free_from: string | null }
 
 export const STATUS_LABEL: Record<Status, string> = {
-  pipeline: 'Pipeline', upcoming: 'Upcoming', active: 'Active', closing: 'Closing', delivered: 'Delivered', cancelled: 'Cancelled',
+  pipeline: 'Pipeline', upcoming: 'Upcoming', active: 'Active', closing: 'Closing', delivered: 'Delivered',
 }
-export const STAGE_LABEL: Record<Stage, string> = { pipeline: 'Pipeline (not won yet)', confirmed: 'Confirmed', cancelled: 'Cancelled' }
+export const STAGE_LABEL: Record<Stage, string> = { pipeline: 'Pipeline (not won yet)', confirmed: 'Confirmed' }
 
 export const SENIORITY = ['junior', 'mid', 'senior', 'lead', 'principal'] as const
 export const senRank = (s: string | null | undefined) => (s ? SENIORITY.indexOf(s as (typeof SENIORITY)[number]) + 1 : 0)
@@ -95,7 +95,7 @@ export function projectError(message: string) {
   if (message.includes('project_dates') || message.includes('allocation_dates')) return 'The end date is before the start date.'
   if (message.includes('project_requirement_project_id_skill_id_key')) return 'That skill is already in the stack.'
   if (message.includes('role_profile_skill_role_profile_id_skill_id_key')) return 'That skill is already in this role.'
-  if (message.includes('allocation_project_id_fkey')) return 'This project has team history, so it can’t be deleted. Set it to Cancelled instead.'
+  if (message.includes('allocation_project_id_fkey')) return 'This confirmed project has team history, so it can’t be deleted.'
   if (message.includes('row-level security')) return 'You don’t have permission to do that.'
   return message
 }

@@ -57,7 +57,7 @@ export default function TeamValidation() {
 
   return (
     <div style={{ maxWidth: 820 }}>
-      <h1>Team validation</h1>
+      <h1>Skill validation</h1>
       <p className="muted">Confirm the real level of each skill. Self-assessments stay unvalidated until you do.</p>
       {error && <div className="error">{error}</div>}
       {members.length === 0 ? (

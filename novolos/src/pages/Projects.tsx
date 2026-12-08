@@ -10,7 +10,7 @@ import { STATUS_LABEL, fmtRange, projectError, startPassed } from '../lib/projec
 
 const FILTERS: { id: 'live' | Status | 'all'; label: string }[] = [
   { id: 'live', label: 'Live & upcoming' }, { id: 'pipeline', label: 'Pipeline' },
-  { id: 'delivered', label: 'Delivered' }, { id: 'cancelled', label: 'Cancelled' }, { id: 'all', label: 'All' },
+  { id: 'delivered', label: 'Delivered' }, { id: 'all', label: 'All' },
 ]
 const LIVE: Status[] = ['active', 'closing', 'upcoming']
 
@@ -132,7 +132,7 @@ export default function Projects() {
             </div>
             <div style={{ flex: 1.4 }} className="muted">
               {fmtRange(p.start_date, p.end_date)}
-              {startPassed(p) && <div style={{ color: '#b07a1f' }}>start date passed: confirm or cancel</div>}
+              {startPassed(p) && <div style={{ color: '#b07a1f' }}>start date passed: confirm or delete</div>}
             </div>
             <div style={{ flex: 1 }} className="muted">{p.project_lead_id ? names[p.project_lead_id] ?? 'another lead' : '–'}</div>
             <div style={{ width: 70 }}>{people(p.id)}</div>

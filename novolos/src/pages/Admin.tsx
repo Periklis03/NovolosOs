@@ -9,12 +9,13 @@ import Taxonomy from './AdminTaxonomy'
 import Roles from './AdminRoles'
 import TeamBuilder from './TeamBuilder'
 import Projects from './Projects'
+import OnePagers from './OnePagers'
 import { findExact, findSimilar } from '../lib/skillNames'
 
 // Builder (HR's admin area): the builders first, as in the prototype, then the admin tools.
 // The tab is kept in the address (#/builder?tab=project) so links and "back" land on the right tab.
 const TABS = [
-  ['role', 'Role builder'], ['team', 'Team builder'], ['project', 'Project builder'], ['skills', 'Skills builder'],
+  ['role', 'Role builder'], ['team', 'Team builder'], ['project', 'Project builder'], ['skills', 'Skills builder'], ['onepagers', 'One-pagers'],
   ['proposals', 'Skill proposals'], ['users', 'Users'], ['import', 'HRIS import'], ['audit', 'Audit log'],
 ] as const
 type Tab = (typeof TABS)[number][0]
@@ -38,7 +39,7 @@ export default function Admin() {
   return (
     <div style={{ maxWidth: tab === 'team' || tab === 'project' ? 980 : 920 }}>
       <h1>Builder</h1>
-      <p className="muted">Define and assemble what the platform runs on: roles, teams, projects, skills and users.</p>
+      <p className="muted">Define and assemble what the platform runs on: roles, teams, projects, skills, one-pagers and users.</p>
       <div className="card" style={{ marginBottom: 16, display: 'flex', gap: 24 }}>
         <div>
           <div style={{ fontSize: 22, fontWeight: 700 }}>{rate == null ? '–' : `${rate}%`}</div>
@@ -54,6 +55,7 @@ export default function Admin() {
       {tab === 'team' && <TeamBuilder />}
       {tab === 'project' && <Projects embedded />}
       {tab === 'skills' && <Taxonomy />}
+      {tab === 'onepagers' && <OnePagers />}
       {tab === 'proposals' && <Proposals />}
       {tab === 'users' && <Users />}
       {tab === 'import' && <><Import /><div style={{ height: 16 }} /><History /></>}
@@ -321,6 +323,9 @@ const ACTION_LABEL: Record<string, string> = {
   'role_profile_skill.insert': 'Role profile changed',
   'role_profile_skill.update': 'Role profile changed',
   'role_profile_skill.delete': 'Role profile changed',
+  'one_pager.insert': 'One-pager edited',
+  'one_pager.update': 'One-pager edited',
+  'one_pager.delete': 'One-pager reset',
 }
 
 // Turns the before/after row snapshots into "whose" and "what changed"
@@ -413,6 +418,15 @@ function describe(x: Entry, people: Record<string, string>, skills: Record<strin
   if (x.entity_type === 'app_role') {
     if (x.action === 'app_role.update') return { who, what: `role ${x.before?.role} → ${x.after?.role}` }
     return { who, what: `role ${row.role}` }
+  }
+  if (x.entity_type === 'one_pager') {
+    if (x.action === 'one_pager.delete') return { who, what: 'reset to the profile' }
+    const parts: string[] = []
+    if (x.before?.headline !== x.after?.headline) parts.push('headline')
+    if (x.before?.added_value !== x.after?.added_value) parts.push('added value')
+    if (JSON.stringify(x.before?.hidden_skills) !== JSON.stringify(x.after?.hidden_skills)) parts.push(`hidden skills (${(x.after?.hidden_skills as unknown[] | undefined)?.length ?? 0})`)
+    if (JSON.stringify(x.before?.hidden_projects) !== JSON.stringify(x.after?.hidden_projects)) parts.push(`hidden projects (${(x.after?.hidden_projects as unknown[] | undefined)?.length ?? 0})`)
+    return { who, what: parts.length ? `changed: ${parts.join(', ')}` : 'saved, no changes' }
   }
   // fallback for tables audited later: list the columns that changed
   const changed = Object.keys(x.after ?? {}).filter(

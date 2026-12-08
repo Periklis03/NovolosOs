@@ -9,6 +9,7 @@ import Ask from './pages/Ask'
 import TeamValidation from './pages/TeamValidation'
 import Admin from './pages/Admin'
 import OnePager from './pages/OnePager'
+import OnePagersPrint from './pages/OnePagersPrint'
 import Projects from './pages/Projects'
 import ProjectDetail from './pages/ProjectDetail'
 import Shell from './components/Shell'
@@ -51,6 +52,8 @@ function Gate() {
         ))}
         {/* one-pager: open to every signed-in role; the database decides whose they can see */}
         <Route path="/one-pager/:id" element={<OnePager />} />
+        {/* export of many one-pagers at once: Builder → One-pagers (admin) */}
+        {roles.includes('admin') && <Route path="/one-pagers/print" element={<OnePagersPrint />} />}
         {canOpenProjects(roles) && (
           <Route path="/projects/:id" element={<ProjectDetail />} />
         )}

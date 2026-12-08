@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
+import { projectsHome } from '../auth/permissions'
 import type { AllocationRow, Availability, HeldSkill, ProjectRow, Requirement, Stage } from '../lib/projects'
 import {
   STATUS_LABEL, availabilityLabel, availabilityTone, cap, fitScore, fmtDate, fmtRange, projectError,
@@ -18,8 +19,10 @@ interface SkillOpt { id: string; name: string }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const LEVELS = [1, 2, 3, 4, 5]
 
-export default function ProjectDetail() {
-  const { id = '' } = useParams()
+// `projectId` + `staffing` are used by Builder → Team builder: only the team and who fits are shown
+export default function ProjectDetail({ projectId, staffing = false }: { projectId?: string; staffing?: boolean } = {}) {
+  const params = useParams()
+  const id = projectId ?? params.id ?? ''
   const navigate = useNavigate()
   const { employee: me, roles } = useAuth()
   const isAdmin = roles.includes('admin')
@@ -111,16 +114,16 @@ export default function ProjectDetail() {
       <div>
         <h1>Project</h1>
         <div className="error">You can't see this project, or it doesn't exist.</div>
-        <Link className="linkbtn" to="/projects">← All projects</Link>
+        {!staffing && <Link className="linkbtn" to={projectsHome(roles)}>← All projects</Link>}
       </div>
     )
   }
 
   return (
     <div style={{ maxWidth: 980 }}>
-      <p style={{ margin: '0 0 8px' }}><Link className="linkbtn" to="/projects">← All projects</Link></p>
+      {!staffing && <p style={{ margin: '0 0 8px' }}><Link className="linkbtn" to={projectsHome(roles)}>← All projects</Link></p>}
       <div className="row" style={{ marginBottom: 6 }}>
-        <h1 style={{ margin: 0 }}>{project.name}</h1>
+        {staffing ? <h2 style={{ margin: 0 }}>{project.name}</h2> : <h1 style={{ margin: 0 }}>{project.name}</h1>}
         <span className={`st st-${project.status}`}>{STATUS_LABEL[project.status]}</span>
       </div>
       <p className="muted">
@@ -132,9 +135,18 @@ export default function ProjectDetail() {
       {error && <div className="error">{error}</div>}
       {msg && <div className="ok">{msg}</div>}
 
-      <Details project={project} canEdit={canEdit} isAdmin={isAdmin} people={people} busy={busy} run={run}
-        teamSize={team.length} onDeleted={() => navigate('/projects')} setError={setError} />
-      <Stack project={project} reqs={reqs} skills={skills} roleProfiles={roleProfiles} canEdit={canEdit} busy={busy} run={run} setBusy={setBusy} setError={setError} setMsg={setMsg} load={load} />
+      {staffing ? (
+        <p>
+          <Link className="linkbtn" to={`/projects/${project.id}`}>Open the full project (details, required stack) →</Link>
+          {reqs.length === 0 && <span className="muted"> · This project has no required stack yet, so nobody can be ranked. Add it in the full project.</span>}
+        </p>
+      ) : (
+        <>
+          <Details project={project} canEdit={canEdit} isAdmin={isAdmin} people={people} busy={busy} run={run}
+            teamSize={team.length} onDeleted={() => navigate(projectsHome(roles))} setError={setError} />
+          <Stack project={project} reqs={reqs} skills={skills} roleProfiles={roleProfiles} canEdit={canEdit} busy={busy} run={run} setBusy={setBusy} setError={setError} setMsg={setMsg} load={load} />
+        </>
+      )}
       <Team project={project} team={team} people={people} reqs={reqs} profiles={roleProfiles} held={held} canEdit={canEdit} busy={busy} run={run} />
 
       {reqs.length > 0 && (
@@ -287,7 +299,7 @@ function Stack({ project, reqs, skills, roleProfiles, canEdit, busy, run, setBus
   const addRole = async () => {
     const rp = roleProfiles.find((r) => r.id === role.id)
     if (!rp) return
-    if (rp.skills.length === 0) { setError(`“${rp.name}” has no skills yet. Add them in Admin → Role profiles.`); return }
+    if (rp.skills.length === 0) { setError(`“${rp.name}” has no skills yet. Add them in Builder → Role builder.`); return }
     setBusy(true); setError(null); setMsg(null)
     for (const s of rp.skills) {
       const cur = reqs.find((r) => r.skill_id === s.skill_id)
@@ -347,7 +359,7 @@ function Stack({ project, reqs, skills, roleProfiles, canEdit, busy, run, setBus
               {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>× {n}</option>)}
             </select>
             <button onClick={addRole} disabled={busy || !role.id}>Add role</button>
-            {roleProfiles.length === 0 && <span className="muted">No role profiles yet (Admin → Role profiles).</span>}
+            {roleProfiles.length === 0 && <span className="muted">No role profiles yet (Builder → Role builder).</span>}
           </div>
         </>
       )}

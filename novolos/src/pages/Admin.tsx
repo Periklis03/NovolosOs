@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import type { ChangeEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
@@ -6,9 +7,17 @@ import { parseCsv } from '../lib/csv'
 import Users from './AdminUsers'
 import Taxonomy from './AdminTaxonomy'
 import Roles from './AdminRoles'
+import TeamBuilder from './TeamBuilder'
+import Projects from './Projects'
 import { findExact, findSimilar } from '../lib/skillNames'
 
-type Tab = 'users' | 'taxonomy' | 'roles' | 'proposals' | 'import' | 'history' | 'audit'
+// Builder (HR's admin area): the builders first, as in the prototype, then the admin tools.
+// The tab is kept in the address (#/builder?tab=project) so links and "back" land on the right tab.
+const TABS = [
+  ['role', 'Role builder'], ['team', 'Team builder'], ['project', 'Project builder'], ['skills', 'Skills builder'],
+  ['proposals', 'Skill proposals'], ['users', 'Users'], ['import', 'HRIS import'], ['audit', 'Audit log'],
+] as const
+type Tab = (typeof TABS)[number][0]
 
 const SENIORITY = ['junior', 'mid', 'senior', 'lead', 'principal']
 const FUNCTIONS = ['engineering', 'product', 'design', 'other']
@@ -17,7 +26,9 @@ const TEMPLATE =
   'H100,Jane Example,jane@demo.test,Backend Engineer,engineering,mid,4,BSc Computer Science,true,\n'
 
 export default function Admin() {
-  const [tab, setTab] = useState<Tab>('users')
+  const [params, setParams] = useSearchParams()
+  const tab: Tab = TABS.some(([id]) => id === params.get('tab')) ? (params.get('tab') as Tab) : 'role'
+  const setTab = (id: Tab) => setParams({ tab: id })
   const [rate, setRate] = useState<number | null>(null)
 
   useEffect(() => {
@@ -25,8 +36,9 @@ export default function Admin() {
   }, [tab])
 
   return (
-    <div style={{ maxWidth: 920 }}>
-      <h1>Admin</h1>
+    <div style={{ maxWidth: tab === 'team' || tab === 'project' ? 980 : 920 }}>
+      <h1>Builder</h1>
+      <p className="muted">Define and assemble what the platform runs on: roles, teams, projects, skills and users.</p>
       <div className="card" style={{ marginBottom: 16, display: 'flex', gap: 24 }}>
         <div>
           <div style={{ fontSize: 22, fontWeight: 700 }}>{rate == null ? '–' : `${rate}%`}</div>
@@ -34,16 +46,17 @@ export default function Admin() {
         </div>
       </div>
       <div className="tabs">
-        {([['users', 'Users'], ['taxonomy', 'Taxonomy'], ['roles', 'Role profiles'], ['proposals', 'Skill proposals'], ['import', 'HRIS import'], ['history', 'Sync history'], ['audit', 'Audit log']] as [Tab, string][]).map(([id, label]) => (
+        {TABS.map(([id, label]) => (
           <button key={id} className={tab === id ? 'tab on' : 'tab'} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
-      {tab === 'users' && <Users />}
-      {tab === 'taxonomy' && <Taxonomy />}
-      {tab === 'roles' && <Roles />}
+      {tab === 'role' && <Roles />}
+      {tab === 'team' && <TeamBuilder />}
+      {tab === 'project' && <Projects embedded />}
+      {tab === 'skills' && <Taxonomy />}
       {tab === 'proposals' && <Proposals />}
-      {tab === 'import' && <Import />}
-      {tab === 'history' && <History />}
+      {tab === 'users' && <Users />}
+      {tab === 'import' && <><Import /><div style={{ height: 16 }} /><History /></>}
       {tab === 'audit' && <Audit />}
     </div>
   )

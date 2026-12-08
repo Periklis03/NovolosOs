@@ -48,7 +48,7 @@ export default function AskRole() {
   [people, held, reqs, avail, role])
 
   if (error) return <div className="error">{error}</div>
-  if (roles.length === 0) return <div className="card muted">No role profiles yet. An admin creates them in Admin → Role profiles.</div>
+  if (roles.length === 0) return <div className="card muted">No role profiles yet. An admin creates them in Builder → Role builder.</div>
 
   return (
     <div>

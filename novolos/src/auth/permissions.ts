@@ -15,8 +15,9 @@ export const NAV: NavItem[] = [
   { path: '/me', label: 'My Profile', roles: ['team_lead', 'user'], hideFor: ['admin'] },
   { path: '/people', label: 'People & Skills', roles: ['admin', 'manager', 'team_lead'] },
   { path: '/team', label: 'Skill validation', roles: ['admin', 'team_lead'] },
-  { path: '/projects', label: 'Projects', roles: ['admin', 'manager', 'team_lead'] },
-  { path: '/admin', label: 'Admin', roles: ['admin'] },
+  // admin works on projects inside Builder → Project builder, so no separate menu item for admin
+  { path: '/projects', label: 'Projects', roles: ['manager', 'team_lead'], hideFor: ['admin'] },
+  { path: '/builder', label: 'Builder', roles: ['admin'] },
 ]
 
 export const canSee = (roles: RoleName[], item: NavItem) =>
@@ -25,3 +26,11 @@ export const canSee = (roles: RoleName[], item: NavItem) =>
 
 export const firstAllowedPath = (roles: RoleName[]) =>
   NAV.find((n) => canSee(roles, n))?.path ?? '/ask'
+
+// who may open a project page (/projects/:id): the Projects menu, or admin through Builder
+export const canOpenProjects = (roles: RoleName[]) =>
+  roles.some((r) => r === 'admin' || r === 'manager' || r === 'team_lead')
+
+// where "back to projects" goes: Builder → Project builder for admin, the Projects page for the rest
+export const projectsHome = (roles: RoleName[]) =>
+  roles.includes('admin') ? '/builder?tab=project' : '/projects'

@@ -14,7 +14,7 @@ const FILTERS: { id: 'live' | Status | 'all'; label: string }[] = [
 ]
 const LIVE: Status[] = ['active', 'closing', 'upcoming']
 
-export default function Projects() {
+export default function Projects({ embedded = false }: { embedded?: boolean }) {
   const { employee: me, roles } = useAuth()
   const isAdmin = roles.includes('admin')
   const navigate = useNavigate()
@@ -67,7 +67,7 @@ export default function Projects() {
 
   return (
     <div style={{ maxWidth: 980 }}>
-      <h1>Projects</h1>
+      {!embedded && <h1>Projects</h1>}
       <p className="muted">
         The status follows the dates: upcoming → active → closing (last 30 days) → delivered.
         {!isAdmin && ' You see the projects of your team and the ones you lead.'}

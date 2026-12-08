@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
-import { NAV, canSee, firstAllowedPath } from './auth/permissions'
+import { NAV, canOpenProjects, canSee, firstAllowedPath } from './auth/permissions'
 import Login from './pages/Login'
 import MyProfile from './pages/MyProfile'
 import People from './pages/People'
@@ -19,7 +19,7 @@ const PAGES: Record<string, ReactElement> = {
   '/people': <People />,
   '/team': <TeamValidation />,
   '/projects': <Projects />,
-  '/admin': <Admin />,
+  '/builder': <Admin />,
 }
 
 function Gate() {
@@ -51,7 +51,7 @@ function Gate() {
         ))}
         {/* one-pager: open to every signed-in role; the database decides whose they can see */}
         <Route path="/one-pager/:id" element={<OnePager />} />
-        {NAV.some((n) => n.path === '/projects' && canSee(roles, n)) && (
+        {canOpenProjects(roles) && (
           <Route path="/projects/:id" element={<ProjectDetail />} />
         )}
         <Route path="*" element={<Navigate to={firstAllowedPath(roles)} replace />} />

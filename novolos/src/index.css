@@ -87,3 +87,7 @@ textarea { padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px;
 .top5 .tag b { margin-left: 2px; }
 .top5 .tag.hit { background: #e6f0ec; border-color: var(--primary, #10665c); }
 .trow.sel { background: var(--paper); }
+/* Who could replace (Ask + person panel) */
+.rp { margin-bottom: 10px; }
+.rp-compact { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.rp-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { AllocationRow, Availability } from '../lib/projects'
 import { availabilityLabel, availabilityTone, fmtRange } from '../lib/projects'
+import ReplaceList from './ReplaceList'
 
 // Side panel with someone's whole profile: opens from the right when you click a person
 // (People & Skills). Shows every skill by category, availability and projects, without leaving the list.
@@ -131,6 +132,10 @@ export default function PersonPanel({ person, availability, onClose }: {
         <p className="muted" style={{ marginTop: 14, fontSize: 12 }}>
           Dots = level validated by the team lead (1–5). Self = what the person entered.
         </p>
+
+        <h3>Who could replace {person.full_name.split(' ')[0]}</h3>
+        <ReplaceList compact limit={5}
+          target={{ id: person.employee_id, full_name: person.full_name, role_title: person.role_title, seniority: person.seniority }} />
       </aside>
     </>
   )

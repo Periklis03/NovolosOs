@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import AskRole from './AskRole'
+import AskReplace from './AskReplace'
 
 interface Skill { id: string; name: string }
 interface Person { employee_id: string; full_name: string; role_title: string | null; skill_level: number | null }
@@ -17,7 +18,7 @@ export default function Ask() {
   const [people, setPeople] = useState<Person[]>([])
   const [map, setMap] = useState<MapRow[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [question, setQuestion] = useState<'knows' | 'role'>('knows')
+  const [question, setQuestion] = useState<'knows' | 'role' | 'replace'>('knows')
 
   useEffect(() => {
     supabase.from('skill').select('id, name').eq('active', true).order('name').then(({ data }) => {
@@ -53,9 +54,13 @@ export default function Ask() {
       <div className="seg">
         <button className={question === 'knows' ? 'on' : ''} onClick={() => setQuestion('knows')}>Who knows what?</button>
         <button className={question === 'role' ? 'on' : ''} onClick={() => setQuestion('role')}>Who fits a role?</button>
+        <button className={question === 'replace' ? 'on' : ''} onClick={() => setQuestion('replace')}>Who can replace someone?</button>
       </div>
       {question === 'role' && (seesNames ? <AskRole /> : (
         <div className="card muted">Matching people to a role is for team leaders, managers and HR.</div>
+      ))}
+      {question === 'replace' && (seesNames ? <AskReplace /> : (
+        <div className="card muted">Finding replacements is for team leaders, managers and HR.</div>
       ))}
       {question === 'knows' && <>
       {error && <div className="error">{error}</div>}

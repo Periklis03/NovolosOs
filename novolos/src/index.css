@@ -65,3 +65,25 @@ textarea { padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px;
 .warn { background: #f6edd8; color: #b07a1f; padding: 8px 10px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; }
 .score { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 16px; background: var(--paper); color: #8a968f; flex: none; }
 .score.hi { background: #f5eedd; color: #b4832b; }
+
+/* Person side panel (People & Skills) */
+.pp-backdrop { position: fixed; inset: 0; background: rgba(27, 42, 43, 0.25); z-index: 40; }
+.pp { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); background: var(--panel, #fff);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12); z-index: 41; overflow-y: auto; padding: 20px 22px; }
+.pp-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.pp-close { width: auto !important; margin: 0 0 0 auto !important; }
+.pp h3 { font-size: 14px; margin: 18px 0 8px; }
+.pp-list { margin: 0; padding-left: 18px; font-size: 13px; }
+.pp-list li { margin-bottom: 4px; }
+.pp-cat { margin-bottom: 10px; }
+.pp-cat-name { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted, #6b7773); margin-bottom: 4px; }
+.pp-skill { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.pp-skill-name { flex: 1; font-weight: 600; }
+.pp-self { width: 48px; text-align: right; font-size: 12px; }
+.pp-dots { display: inline-flex; gap: 3px; }
+.pp-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); display: inline-block; }
+.pp-dots i.on { background: var(--primary, #10665c); }
+.top5 { display: flex; flex-wrap: wrap; gap: 4px; }
+.top5 .tag b { margin-left: 2px; }
+.top5 .tag.hit { background: #e6f0ec; border-color: var(--primary, #10665c); }
+.trow.sel { background: var(--paper); }

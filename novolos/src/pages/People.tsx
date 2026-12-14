@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import type { AllocationRow, Availability } from '../lib/projects'
-import { availabilityLabel, availabilityTone, fmtRange } from '../lib/projects'
+import type { Availability } from '../lib/projects'
+import { availabilityLabel, availabilityTone } from '../lib/projects'
+import PersonPanel from '../components/PersonPanel'
+
+// People & Skills: everyone your role lets you see, with their 5 strongest validated skills.
+// Click a person to open their whole profile in a side panel (every skill, availability, projects).
 
 interface Person {
   employee_id: string
@@ -14,7 +17,8 @@ interface Person {
   self_level: number | null
 }
 interface Skill { id: string; name: string }
-interface Detail { id: string; self_level: number | null; validated_level: number | null; skill: { name: string } }
+interface Held { employee_id: string; skill_id: string; validated_level: number; skill: { name: string } }
+const TOP = 5
 
 export default function People() {
   const [skills, setSkills] = useState<Skill[]>([])
@@ -23,8 +27,7 @@ export default function People() {
   const [minLevel, setMinLevel] = useState(1)
   const [people, setPeople] = useState<Person[]>([])
   const [open, setOpen] = useState<string | null>(null)
-  const [detail, setDetail] = useState<Detail[]>([])
-  const [bookings, setBookings] = useState<AllocationRow[]>([])
+  const [held, setHeld] = useState<Held[]>([])
   const [avail, setAvail] = useState<Record<string, Availability>>({})
   const [onlyFree, setOnlyFree] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -32,6 +35,9 @@ export default function People() {
   useEffect(() => {
     supabase.from('skill').select('id, name').eq('active', true).order('name')
       .then(({ data }) => setSkills(data ?? []))
+    // every validated skill (level 1–5) of the people you can see, for the top-5 column
+    supabase.from('employee_skill').select('employee_id, skill_id, validated_level, skill:skill_id(name)').gt('validated_level', 0)
+      .then(({ data, error }) => { if (error) setError(error.message); else setHeld((data ?? []) as unknown as Held[]) })
     supabase.rpc('availability').then(({ data }) =>
       setAvail(Object.fromEntries(((data ?? []) as Availability[]).map((a) => [a.employee_id, a]))))
   }, [])
@@ -49,23 +55,28 @@ export default function People() {
     return () => clearTimeout(t)
   }, [q, skill, minLevel])
 
-  const toggle = async (id: string) => {
-    if (open === id) { setOpen(null); return }
-    setOpen(id)
-    const [{ data }, b] = await Promise.all([
-      supabase.from('employee_skill').select('id, self_level, validated_level, skill:skill_id(name)').eq('employee_id', id),
-      supabase.from('allocation_overview').select('*').eq('employee_id', id).neq('timing', 'past').order('start_date'),
-    ])
-    setBookings((b.data ?? []) as AllocationRow[])
-    setDetail(((data ?? []) as unknown as Detail[]).sort((a, b) => (b.validated_level ?? 0) - (a.validated_level ?? 0)))
+  // each person's validated skills, strongest first (ties alphabetically)
+  const byPerson = useMemo(() => {
+    const m: Record<string, Held[]> = {}
+    for (const h of held) (m[h.employee_id] ??= []).push(h)
+    for (const k in m) m[k].sort((a, b) => b.validated_level - a.validated_level || a.skill.name.localeCompare(b.skill.name))
+    return m
+  }, [held])
+  // the top 5; when filtering by a skill, that skill goes first so you can see its level
+  const top = (id: string) => {
+    const all = byPerson[id] ?? []
+    const hit = skill ? all.find((h) => h.skill_id === skill) : undefined
+    return hit ? [hit, ...all.filter((h) => h !== hit)].slice(0, TOP) : all.slice(0, TOP)
   }
 
+  const close = useCallback(() => setOpen(null), [])
   const shown = onlyFree ? people.filter((p) => !avail[p.employee_id]?.busy) : people
+  const openPerson = people.find((p) => p.employee_id === open)
 
   return (
     <div style={{ maxWidth: 980 }}>
       <h1>People &amp; Skills</h1>
-      <p className="muted">Who knows what. You only see the people your role allows.</p>
+      <p className="muted">Who knows what: each person's {TOP} strongest validated skills. Click a person to see everything. You only see the people your role allows.</p>
       <div className="row" style={{ marginBottom: 12 }}>
         <input placeholder="Search name or role" value={q} onChange={(e) => setQ(e.target.value)} style={{ minWidth: 220 }} />
         <select value={skill} onChange={(e) => setSkill(e.target.value)}>
@@ -83,44 +94,35 @@ export default function People() {
       {error && <div className="error">{error}</div>}
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         <div className="thead trow" style={{ borderBottom: '1px solid var(--line)' }}>
-          <div style={{ flex: 2 }}>Person</div><div style={{ flex: 1 }}>Seniority</div><div style={{ width: 130 }}>{skill ? 'Skill level' : ''}</div><div style={{ width: 150 }}>Availability</div>
+          <div style={{ width: 230 }}>Person</div><div style={{ width: 110 }}>Seniority</div><div style={{ flex: 1 }}>Top {TOP} skills (validated level)</div><div style={{ width: 150 }}>Availability</div>
         </div>
         {shown.length === 0 && <div className="pad muted">No one matches.</div>}
-        {shown.map((p) => (
-          <div key={p.employee_id}>
-            <div className="trow clickable" onClick={() => toggle(p.employee_id)}>
-              <div style={{ flex: 2 }}>
+        {shown.map((p) => {
+          const t = top(p.employee_id)
+          const more = (byPerson[p.employee_id]?.length ?? 0) - t.length
+          return (
+            <div key={p.employee_id} className={`trow clickable${open === p.employee_id ? ' sel' : ''}`} data-person={p.full_name}
+              onClick={() => setOpen(p.employee_id)}>
+              <div style={{ width: 230 }}>
                 <div style={{ fontWeight: 600 }}>{p.full_name}</div>
                 <div className="muted">{p.role_title}</div>
               </div>
-              <div style={{ flex: 1 }}>{p.seniority ?? '–'}{p.years_experience != null ? ` · ${p.years_experience}y` : ''}</div>
-              <div style={{ width: 130 }}>
-                {skill ? `validated ${p.skill_level ?? '–'} · self ${p.self_level ?? '–'}` : ''}
+              <div style={{ width: 110 }}>{p.seniority ?? '–'}{p.years_experience != null ? ` · ${p.years_experience}y` : ''}</div>
+              <div style={{ flex: 1 }} className="top5">
+                {t.length === 0 && <span className="muted">No validated skills yet</span>}
+                {t.map((h) => (
+                  <span key={h.skill_id} className={`tag${h.skill_id === skill ? ' hit' : ''}`}>{h.skill.name} <b>{h.validated_level}</b></span>
+                ))}
+                {more > 0 && <span className="muted">+{more} more</span>}
               </div>
               <div style={{ width: 150 }}>
                 <span className={`tag ${availabilityTone(avail[p.employee_id])}`}>{availabilityLabel(avail[p.employee_id])}</span>
               </div>
             </div>
-            {open === p.employee_id && (
-              <div className="pad detail">
-                {detail.length === 0 && <span className="muted">No skills recorded.</span>}
-                {detail.map((d) => (
-                  <span className="tag" key={d.id}>
-                    {d.skill.name} <b>{d.validated_level ?? '?'}</b>
-                    {d.validated_level == null && <small> unvalidated</small>}
-                  </span>
-                ))}
-                <Link className="linkbtn" to={`/one-pager/${p.employee_id}`} style={{ marginLeft: 'auto' }}>Open one-pager →</Link>
-                <div style={{ flexBasis: '100%' }} className="muted">
-                  {bookings.length === 0 ? 'No current or upcoming projects.' : bookings.map((a, i) => (
-                    <span key={a.id}>{i > 0 && ' · '}<Link className="linkbtn" to={`/projects/${a.project_id}`}>{a.project_name}</Link>{a.timing === 'future' ? ` from ${fmtRange(a.start_date, a.end_date).split(' – ')[0]}` : ''}{a.stage === 'pipeline' ? ' (tentative)' : ''}</span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        ))}
+          )
+        })}
       </div>
+      {openPerson && <PersonPanel key={openPerson.employee_id} person={openPerson} availability={avail[openPerson.employee_id]} onClose={close} />}
     </div>
   )
 }

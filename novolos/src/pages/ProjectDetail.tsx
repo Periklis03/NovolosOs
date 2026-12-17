@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthContext'
 import { projectsHome } from '../auth/permissions'
 import type { AllocationRow, Availability, HeldSkill, ProjectRow, Requirement, Stage } from '../lib/projects'
 import {
-  STATUS_LABEL, availabilityLabel, availabilityTone, cap, fitScore, fmtDate, fmtRange, projectError,
+  STATUS_LABEL, availabilityLabel, availabilityTone, cap, fitScore, fmtDate, fmtRange, loadLeadIds, projectError,
   startPassed, todayIso,
 } from '../lib/projects'
 
@@ -32,6 +32,7 @@ export default function ProjectDetail({ projectId, staffing = false }: { project
   const [reqs, setReqs] = useState<Req[]>([])
   const [team, setTeam] = useState<AllocationRow[]>([])
   const [people, setPeople] = useState<Person[]>([])
+  const [leadIds, setLeadIds] = useState<Set<string>>(new Set()) // team leads and admins
   const [held, setHeld] = useState<Record<string, Record<string, HeldSkill>>>({})
   const [avail, setAvail] = useState<Record<string, Availability>>({})
   const [skills, setSkills] = useState<SkillOpt[]>([])
@@ -63,6 +64,7 @@ export default function ProjectDetail({ projectId, staffing = false }: { project
       .sort((a, b) => b.min_level - a.min_level || a.skill.localeCompare(b.skill)))
     setTeam((t.data ?? []) as AllocationRow[])
     setPeople((e.data ?? []) as Person[])
+    if (isAdmin) loadLeadIds().then(setLeadIds)
     const h: Record<string, Record<string, HeldSkill>> = {}
     for (const x of es.data ?? []) {
       if ((x.validated_level ?? 0) > 0) (h[x.employee_id] ??= {})[x.skill_id] = { level: x.validated_level, willing: x.willing }
@@ -71,7 +73,7 @@ export default function ProjectDetail({ projectId, staffing = false }: { project
     setSkills(s.data ?? [])
     setRoleProfiles((rp.data ?? []) as RoleProfile[])
     setState('ready')
-  }, [id])
+  }, [id, isAdmin])
   useEffect(() => { load() }, [load])
 
   useEffect(() => {
@@ -142,7 +144,7 @@ export default function ProjectDetail({ projectId, staffing = false }: { project
         </p>
       ) : (
         <>
-          <Details project={project} canEdit={canEdit} isAdmin={isAdmin} people={people} busy={busy} run={run}
+          <Details project={project} canEdit={canEdit} isAdmin={isAdmin} people={people} leadIds={leadIds} busy={busy} run={run}
             teamSize={team.length} onDeleted={() => navigate(projectsHome(roles))} setError={setError} />
           <Stack project={project} reqs={reqs} skills={skills} roleProfiles={roleProfiles} canEdit={canEdit} busy={busy} run={run} setBusy={setBusy} setError={setError} setMsg={setMsg} load={load} />
         </>
@@ -194,8 +196,8 @@ export default function ProjectDetail({ projectId, staffing = false }: { project
 type Run = (p: PromiseLike<{ error: { message: string } | null }>, ok: string) => Promise<boolean>
 
 /* ---------------- details ---------------- */
-function Details({ project, canEdit, isAdmin, people, busy, run, teamSize, onDeleted, setError }: {
-  project: ProjectRow; canEdit: boolean; isAdmin: boolean; people: Person[]; busy: boolean; run: Run
+function Details({ project, canEdit, isAdmin, people, leadIds, busy, run, teamSize, onDeleted, setError }: {
+  project: ProjectRow; canEdit: boolean; isAdmin: boolean; people: Person[]; leadIds: Set<string>; busy: boolean; run: Run
   teamSize: number; onDeleted: () => void; setError: (e: string | null) => void
 }) {
   const initial = () => ({
@@ -264,7 +266,12 @@ function Details({ project, canEdit, isAdmin, people, busy, run, teamSize, onDel
         <label>Project lead{!isAdmin && ' (admin only)'}
           <select value={f.project_lead_id} disabled={!isAdmin} onChange={(e) => setF({ ...f, project_lead_id: e.target.value })}>
             <option value="">None</option>
-            {people.filter((x) => x.active || x.id === f.project_lead_id).map((x) => <option key={x.id} value={x.id}>{x.full_name}</option>)}
+            {/* active team leads and admins (0013); the current lead stays listed even if they no longer qualify */}
+            {people.filter((x) => (x.active && leadIds.has(x.id)) || x.id === project.project_lead_id).map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.full_name}{isAdmin && x.id === project.project_lead_id && !(x.active && leadIds.has(x.id)) ? ' (no longer a team lead: pick another)' : ''}
+              </option>
+            ))}
             {f.project_lead_id && !people.some((x) => x.id === f.project_lead_id) && <option value={f.project_lead_id}>(current lead)</option>}
           </select>
         </label>

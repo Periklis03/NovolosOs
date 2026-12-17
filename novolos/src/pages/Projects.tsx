@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import type { AllocationRow, ProjectRow, Stage, Status } from '../lib/projects'
-import { STATUS_LABEL, fmtRange, projectError, startPassed } from '../lib/projects'
+import { STATUS_LABEL, fmtRange, loadLeadIds, projectError, startPassed } from '../lib/projects'
 
 // Projects list: admin creates and sees everything; a team lead sees the projects of their team
 // and the ones they lead; managers read. The database decides what each person gets back.
@@ -21,6 +21,8 @@ export default function Projects({ embedded = false }: { embedded?: boolean }) {
   const [projects, setProjects] = useState<ProjectRow[]>([])
   const [team, setTeam] = useState<AllocationRow[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
+  const [activeIds, setActiveIds] = useState<Set<string>>(new Set())
+  const [leadIds, setLeadIds] = useState<Set<string>>(new Set()) // team leads and admins
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('live')
   const [q, setQ] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -34,11 +36,13 @@ export default function Projects({ embedded = false }: { embedded?: boolean }) {
       supabase.from('allocation_overview').select('*'),
       supabase.from('employee').select('id, full_name, active').order('full_name'),
     ])
+    loadLeadIds().then(setLeadIds)
     const err = p.error ?? a.error ?? e.error
     if (err) { setError(err.message); return }
     setProjects((p.data ?? []) as ProjectRow[])
     setTeam((a.data ?? []) as AllocationRow[])
     setNames(Object.fromEntries((e.data ?? []).map((x) => [x.id, x.full_name])))
+    setActiveIds(new Set((e.data ?? []).filter((x) => x.active).map((x) => x.id)))
   }, [])
   useEffect(() => { load() }, [load])
 
@@ -101,7 +105,9 @@ export default function Projects({ embedded = false }: { embedded?: boolean }) {
             <label>Project lead
               <select value={form.project_lead_id} onChange={(e) => setForm({ ...form, project_lead_id: e.target.value })}>
                 <option value="">None yet</option>
-                {Object.entries(names).map(([id, n]) => <option key={id} value={id}>{n}</option>)}
+                {/* only active team leads and admins can lead a project (0013) */}
+                {Object.entries(names).filter(([id]) => activeIds.has(id) && leadIds.has(id))
+                  .map(([id, n]) => <option key={id} value={id}>{n}</option>)}
               </select>
             </label>
             <label>Start{form.stage === 'confirmed' && ' (required)'}<input type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} /></label>

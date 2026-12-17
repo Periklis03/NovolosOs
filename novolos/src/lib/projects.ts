@@ -1,6 +1,8 @@
 // Shared by Projects, My Profile, People, Ask and the one-pager, so every screen shows
 // project status, availability and fit the same way.
 
+import { supabase } from './supabase'
+
 export type Stage = 'pipeline' | 'confirmed'
 export type Status = 'pipeline' | 'upcoming' | 'active' | 'closing' | 'delivered'
 export type Timing = 'current' | 'future' | 'past'
@@ -98,4 +100,11 @@ export function projectError(message: string) {
   if (message.includes('allocation_project_id_fkey')) return 'This confirmed project has team history, so it can’t be deleted.'
   if (message.includes('row-level security')) return 'You don’t have permission to do that.'
   return message
+}
+
+// Who can be a project lead: active people with the team_lead or admin role (migration 0013).
+// Only an admin picks the lead, and only an admin can read everyone's roles, so this is admin-only.
+export async function loadLeadIds(): Promise<Set<string>> {
+  const { data } = await supabase.from('app_role').select('employee_id').in('role', ['team_lead', 'admin'])
+  return new Set((data ?? []).map((x) => x.employee_id as string))
 }

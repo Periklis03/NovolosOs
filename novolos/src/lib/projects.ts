@@ -25,6 +25,7 @@ export interface AllocationRow {
   role_title: string | null
   start_date: string
   end_date: string | null
+  until: string | null // end_date, or the project's end when the person has none (0014)
   project_name: string
   client: string | null
   stage: Stage

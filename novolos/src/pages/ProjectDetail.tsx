@@ -419,11 +419,11 @@ function Team({ project, team, people, reqs, profiles, held, canEdit, busy, run 
   const okToBook = async (employeeId: string, from: string, to: string | null, skipId?: string) => {
     if (project.stage !== 'confirmed') return true
     const { data } = await supabase.from('allocation_overview')
-      .select('id, project_id, project_name, start_date, end_date, stage').eq('employee_id', employeeId)
+      .select('id, project_id, project_name, start_date, until, stage').eq('employee_id', employeeId)
     const clash = ((data ?? []) as AllocationRow[]).filter((a) => a.id !== skipId && a.stage === 'confirmed'
-      && a.project_id !== project.id && a.start_date <= (to ?? '9999-12-31') && (a.end_date ?? '9999-12-31') >= from)
+      && a.project_id !== project.id && a.start_date <= (to ?? '9999-12-31') && (a.until ?? '9999-12-31') >= from)
     if (clash.length === 0) return true
-    const where = clash.map((a) => `${a.project_name} (${fmtRange(a.start_date, a.end_date)})`).join(', ')
+    const where = clash.map((a) => `${a.project_name} (${fmtRange(a.start_date, a.until)})`).join(', ')
     return window.confirm(`${nameOf(employeeId)} is already on ${where} during these dates. Put them on ${project.name} as well?`)
   }
 
@@ -468,7 +468,7 @@ function Team({ project, team, people, reqs, profiles, held, canEdit, busy, run 
           <b>{nameOf(a.employee_id)}</b>
           <RolePick value={e.role_title} profiles={profiles} onChange={(v) => setE({ ...e, role_title: v })} />
           <input type="date" value={e.start_date} onChange={(x) => setE({ ...e, start_date: x.target.value })} />
-          <input type="date" value={e.end_date} onChange={(x) => setE({ ...e, end_date: x.target.value })} />
+          <input type="date" value={e.end_date} onChange={(x) => setE({ ...e, end_date: x.target.value })} title="To (empty = until the project ends)" />
           <button className="small" disabled={busy || !e.start_date} onClick={() => saveEdit(a)}>Save</button>
           <button className="ghost small" style={{ marginTop: 0 }} onClick={() => setEditId(null)}>Cancel</button>
         </div>
@@ -479,7 +479,10 @@ function Team({ project, team, people, reqs, profiles, held, canEdit, busy, run 
             {inactive(a.employee_id) && <span className="tag bad" style={{ marginLeft: 6 }}>inactive</span>}
             <div className="muted">{a.role_title ?? 'no role set'}</div>
           </div>
-          <div style={{ flex: 1.4 }} className="muted">{fmtRange(a.start_date, a.end_date)}</div>
+          <div style={{ flex: 1.4 }} className="muted">
+            {fmtRange(a.start_date, a.until)}
+            {!a.end_date && <div style={{ fontSize: 11 }}>{a.until ? 'until the project ends' : 'open-ended'}</div>}
+          </div>
           <span className={`tag ${a.timing === 'current' ? 'okc' : ''}`} style={{ width: 70, textAlign: 'center' }}>{a.timing}</span>
           {canEdit && (
             <>
@@ -498,7 +501,7 @@ function Team({ project, team, people, reqs, profiles, held, canEdit, busy, run 
             </select>
             <RolePick value={f.role_title} profiles={profiles} onChange={(v) => setF({ ...f, role_title: v })} />
             <input type="date" value={f.start_date} onChange={(x) => setF({ ...f, start_date: x.target.value })} title="From" />
-            <input type="date" value={f.end_date} onChange={(x) => setF({ ...f, end_date: x.target.value })} title="To (empty = open-ended)" />
+            <input type="date" value={f.end_date} onChange={(x) => setF({ ...f, end_date: x.target.value })} title="To (empty = until the project ends)" />
             <button onClick={add} disabled={busy || !f.employee_id || !f.start_date}>Add to team</button>
           </div>
           {pick && (

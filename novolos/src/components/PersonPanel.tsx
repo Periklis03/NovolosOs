@@ -94,7 +94,7 @@ export default function PersonPanel({ person, availability, onClose }: {
               <li key={a.id}>
                 <Link className="linkbtn" to={`/projects/${a.project_id}`}>{a.project_name}</Link>
                 <span className="muted">
-                  {a.role_title ? ` · ${a.role_title}` : ''} · {a.timing === 'future' ? 'from ' : ''}{fmtRange(a.start_date, a.end_date)}
+                  {a.role_title ? ` · ${a.role_title}` : ''} · {a.timing === 'future' ? 'from ' : ''}{fmtRange(a.start_date, a.until)}
                   {a.stage === 'pipeline' ? ' · tentative' : ''}
                 </span>
               </li>

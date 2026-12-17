@@ -108,7 +108,7 @@ export default function OnePagerSheet({ data, edits, anon, onInfo }: {
           {projects.slice(0, MAX_PROJECTS).map((d, i) => (
             <div key={i} className="op-proj">
               <h3><span>➤</span>{d.project_name}</h3>
-              <p>{d.role_title ? `${d.role_title} · ` : ''}{monthYear(d.start_date)} – {d.timing === 'current' || !d.end_date ? 'present' : monthYear(d.end_date)}</p>
+              <p>{d.role_title ? `${d.role_title} · ` : ''}{monthYear(d.start_date)} – {d.timing === 'current' || !d.until ? 'present' : monthYear(d.until)}</p>
             </div>
           ))}
           {projects.length > MAX_PROJECTS && <p className="op-more">+{projects.length - MAX_PROJECTS} earlier {projects.length - MAX_PROJECTS === 1 ? 'project' : 'projects'}</p>}

@@ -16,7 +16,7 @@ export interface OPPerson {
 export interface OPSkill { skill_id: string; name: string; level: number; category: string; catOrder: number }
 export interface OPProject {
   project_id: string; project_name: string; role_title: string | null
-  start_date: string; end_date: string | null; timing: string
+  start_date: string; end_date: string | null; until: string | null; timing: string
 }
 export interface OPEdits {
   headline: string | null
@@ -50,7 +50,7 @@ export async function loadOnePagers(ids?: string[]): Promise<{ data: OPData[]; e
   let skQ = supabase.from('employee_skill')
     .select('employee_id, skill_id, validated_level, skill:skill_id(name, category:category_id(name, sort_order))')
   let alQ = supabase.from('allocation_overview')
-    .select('employee_id, project_id, project_name, role_title, start_date, end_date, timing')
+    .select('employee_id, project_id, project_name, role_title, start_date, end_date, until, timing')
     .eq('stage', 'confirmed').neq('timing', 'future').order('start_date', { ascending: false })
   let opQ = supabase.from('one_pager').select('employee_id, headline, added_value, hidden_skills, hidden_projects, updated_at')
   if (ids) {

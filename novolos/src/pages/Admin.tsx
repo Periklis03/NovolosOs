@@ -7,7 +7,6 @@ import { parseCsv } from '../lib/csv'
 import Users from './AdminUsers'
 import Taxonomy from './AdminTaxonomy'
 import Roles from './AdminRoles'
-import TeamBuilder from './TeamBuilder'
 import Projects from './Projects'
 import OnePagers from './OnePagers'
 import { findExact, findSimilar } from '../lib/skillNames'
@@ -15,7 +14,7 @@ import { findExact, findSimilar } from '../lib/skillNames'
 // Builder (HR's admin area): the builders first, as in the prototype, then the admin tools.
 // The tab is kept in the address (#/builder?tab=project) so links and "back" land on the right tab.
 const TABS = [
-  ['role', 'Role builder'], ['team', 'Team builder'], ['project', 'Project builder'], ['skills', 'Skills builder'], ['onepagers', 'One-pagers'],
+  ['role', 'Role builder'], ['project', 'Project builder'], ['skills', 'Skills builder'], ['onepagers', 'One-pagers'],
   ['proposals', 'Skill proposals'], ['users', 'Users'], ['import', 'HRIS import'], ['audit', 'Audit log'],
 ] as const
 type Tab = (typeof TABS)[number][0]
@@ -37,7 +36,7 @@ export default function Admin() {
   }, [tab])
 
   return (
-    <div style={{ maxWidth: tab === 'team' || tab === 'project' ? 980 : 920 }}>
+    <div style={{ maxWidth: tab === 'project' ? 980 : 920 }}>
       <h1>Builder</h1>
       <p className="muted">Define and assemble what the platform runs on: roles, teams, projects, skills, one-pagers and users.</p>
       <div className="card" style={{ marginBottom: 16, display: 'flex', gap: 24 }}>
@@ -52,7 +51,6 @@ export default function Admin() {
         ))}
       </div>
       {tab === 'role' && <Roles />}
-      {tab === 'team' && <TeamBuilder />}
       {tab === 'project' && <Projects embedded />}
       {tab === 'skills' && <Taxonomy />}
       {tab === 'onepagers' && <OnePagers />}
